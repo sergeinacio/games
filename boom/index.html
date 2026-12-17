@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tic Tac Boum">
+<meta name="theme-color" content="#170f0c">
+<title>Tic Tac Boum</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{--bg:#170f0c;--card:#2a1c16;--card2:#3a271e;--txt:#fff4ec;--mut:#b59a8c;--a:#ff7a1a;--r:#ff3b30;--y:#ffd166;--ok:#7ee081}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{overscroll-behavior:none}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,system-ui,sans-serif;
+    padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px);min-height:100vh}
+  h1{font-size:30px;margin:6px 0 2px;text-align:center;letter-spacing:.5px}
+  h1 em{font-style:normal;color:var(--a)}
+  h2{font-size:21px;margin:2px 0 14px;text-align:center}
+  .sub{color:var(--mut);text-align:center;margin:0 0 18px;font-size:14px}
+  .card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px}
+  .lbl{font-weight:700;margin:0 0 8px;font-size:15px}
+  .hint{color:var(--mut);font-size:13px;margin:-4px 0 10px}
+  button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:14px;color:var(--txt);background:var(--card2);width:100%}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.35}
+  .go{background:var(--a);color:#170f0c;font-size:19px;padding:18px;margin-top:6px}
+  .back{background:transparent;color:var(--mut);width:auto;padding:6px 0;font-weight:500;margin-bottom:4px}
+  .link{background:transparent;color:var(--mut);font-weight:500;margin-top:4px}
+  .view{display:none}.view.show{display:block}
+  .mode{display:flex;align-items:center;gap:14px;text-align:left;padding:18px;margin-bottom:12px;background:var(--card)}
+  .mode .ic{font-size:34px}.mode small{display:block;color:var(--mut);font-weight:400;font-size:13px;margin-top:2px}
+  input{font:inherit;width:100%;padding:12px;border-radius:12px;border:0;background:#1f1511;color:var(--txt);-webkit-user-select:text;user-select:text}
+  .prow{display:flex;gap:8px;margin-bottom:8px}.prow button{width:52px;flex:none;padding:0}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{width:auto;flex:1;padding:10px 6px;font-size:14px}
+  .chip.sel{background:var(--y);color:#170f0c}
+  .err{color:#ff8a8a;text-align:center;font-size:14px;margin:8px 0;min-height:0}
+
+  /* ---- game ---- */
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .top button{width:auto;padding:8px 14px;font-size:14px;background:var(--card)}
+  .top .rd{color:var(--mut);font-size:14px}
+  .syl{background:var(--card);border-radius:22px;padding:14px 10px 12px;text-align:center}
+  .syl .pat{font-size:54px;font-weight:900;letter-spacing:2px;line-height:1.1}
+  .syl .pat i{font-style:normal;color:var(--mut);opacity:.6;font-weight:600}
+  .syl .pat b{color:var(--y)}
+  .syl .pos{color:var(--mut);font-size:16px;margin-top:4px}
+  .stage{position:relative;height:230px;display:grid;place-items:center}
+  .bomb{font-size:150px;line-height:1;filter:drop-shadow(0 10px 24px rgba(255,122,26,.25))}
+  .bomb.live{animation:wob .5s ease-in-out infinite}
+  @keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) scale(1.03)}}
+  .holder{text-align:center;margin-top:-4px}
+  .holder .n{font-size:34px;font-weight:900}
+  .holder .t{color:var(--mut);font-size:14px}
+  .hearts{font-size:14px;letter-spacing:2px;min-height:18px}
+  .pass{background:linear-gradient(90deg,var(--a),var(--r));color:#fff;font-size:24px;font-weight:800;padding:24px;margin-top:14px;border-radius:20px}
+  .passes{color:var(--mut);text-align:center;font-size:13px;margin-top:8px}
+  .flash{animation:fl .35s}
+  @keyframes fl{0%{background:rgba(255,209,102,.18)}100%{background:transparent}}
+
+  /* ---- boom ---- */
+  #v-boom{text-align:center}
+  .kaboom{font-size:140px;line-height:1;margin-top:10px;animation:kb .6s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes kb{0%{transform:scale(.2) rotate(-20deg);opacity:0}100%{transform:scale(1);opacity:1}}
+  .boomtxt{font-size:44px;font-weight:900;color:var(--a);margin:0}
+  .loser{font-size:22px;margin:6px 0 2px}
+  .loser b{color:var(--y)}
+  .board{text-align:left;margin-top:14px}
+  .board div{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--card2);font-size:17px}
+  .board div:last-child{border:0}
+  .board .out{color:var(--mut);text-decoration:line-through}
+  .board .me{color:var(--y);font-weight:800}
+  .shake{animation:sh .5s}
+  @keyframes sh{0%,100%{transform:none}20%{transform:translate(-8px,4px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,-4px)}80%{transform:translate(5px,6px)}}
+  #fx{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#fff6c9 0%,#ff7a1a 40%,#ff3b30 70%,transparent 100%);opacity:0;z-index:9}
+  #fx.on{animation:boomfx .8s ease-out}
+  @keyframes boomfx{0%{opacity:1}100%{opacity:0}}
+  .trophy{font-size:120px;margin-top:20px}
+  .rules p{margin:0 0 10px;color:var(--txt)}
+  .rules p b{color:var(--y)}
+  .paused{position:fixed;inset:0;background:rgba(23,15,12,.94);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;z-index:5}
+  .paused.show{display:flex}
+  .paused h2{font-size:30px}
+  .paused button{max-width:320px}
+</style>
+</head>
+<body>
+<div id="fx"></div>
+<div id="err" class="err"></div>
+
+<!-- ================= HOME ================= -->
+<section class="view show" id="v-home">
+  <div style="text-align:center;font-size:90px;line-height:1;margin-top:20px">💣</div>
+  <h1>Tic Tac <em>Boum</em></h1>
+  <p class="sub">Say a word · pass the bomb · don't be holding it</p>
+  <button class="mode" data-go="quick"><span class="ic">⚡</span><span>Quick play<small>Just the bomb and the letters, no names</small></span></button>
+  <button class="mode" data-go="setup"><span class="ic">🎉</span><span>Party mode<small>2–12 players, lives, last one standing wins</small></span></button>
+  <button class="mode" data-go="rules"><span class="ic">📖</span><span>How to play<small>The rules in 30 seconds</small></span></button>
+</section>
+
+<!-- ================= RULES ================= -->
+<section class="view" id="v-rules">
+  <button class="back" data-go="home">‹ Menu</button>
+  <h2>How to play</h2>
+  <div class="card rules">
+    <p>Sit in a circle. The phone is the <b>bomb</b>. It has a hidden timer.</p>
+    <p>A group of letters appears, with where it must be: <b>at the start</b>, <b>in the middle</b>, <b>at the end</b> or <b>anywhere</b> in the word.</p>
+    <p>If you're holding the bomb, say a word that fits, tap <b>Pass</b> and hand the phone to the next player.</p>
+    <p>No repeating a word already said this round. The group decides if a word counts.</p>
+    <p>Whoever is holding it when it goes <b>BOUM</b> loses a life. The last player still alive wins.</p>
+  </div>
+  <div class="card rules">
+    <p><b>Sound:</b> on iPhone, turn the volume up. If you can't hear the ticking, check the silent switch.</p>
+    <p><b>Tip:</b> add it to your Home Screen (Share → Add to Home Screen) to play full screen.</p>
+  </div>
+</section>
+
+<!-- ================= SETUP ================= -->
+<section class="view" id="v-setup">
+  <button class="back" data-go="home">‹ Menu</button>
+  <h2 id="setupTitle">Party mode</h2>
+
+  <div class="card" id="playersCard">
+    <div class="lbl">Players <span style="color:var(--mut);font-weight:400">(in seating order)</span></div>
+    <div id="plist"></div>
+    <button id="addP">＋ Add player</button>
+  </div>
+
+  <div class="card">
+    <div class="lbl">Word language</div>
+    <div class="chips" data-set="lang">
+      <button class="chip" data-v="fr">🇫🇷 FR</button><button class="chip" data-v="de">🇩🇪 DE</button>
+      <button class="chip" data-v="en">🇬🇧 EN</button><button class="chip" data-v="pt">🇵🇹 PT</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">Difficulty</div>
+    <div class="chips" data-set="diff">
+      <button class="chip" data-v="easy">Easy</button><button class="chip" data-v="normal">Normal</button><button class="chip" data-v="hard">Hard</button>
+    </div>
+    <div class="hint" style="margin:8px 0 0" id="diffHint"></div>
+  </div>
+
+  <div class="card">
+    <div class="lbl">Fuse length</div>
+    <div class="chips" data-set="fuse">
+      <button class="chip" data-v="short">Short</button><button class="chip" data-v="normal">Normal</button><button class="chip" data-v="long">Long</button>
+    </div>
+    <div class="hint" style="margin:8px 0 0" id="fuseHint"></div>
+  </div>
+
+  <div class="card" id="livesCard">
+    <div class="lbl">Lives per player</div>
+    <div class="chips" data-set="lives">
+      <button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="5">5</button>
+    </div>
+  </div>
+
+  <div class="err" id="setupErr"></div>
+  <button class="go" id="startBtn">Start 💣</button>
+</section>
+
+<!-- ================= READY ================= -->
+<section class="view" id="v-ready">
+  <div class="top"><button id="quit1">✕ Quit</button><span class="rd" id="rd1"></span><span style="width:70px"></span></div>
+  <div class="stage"><div class="bomb">💣</div></div>
+  <div class="holder">
+    <div class="t" id="readyT">Starts the round</div>
+    <div class="n" id="readyN"></div>
+  </div>
+  <button class="go" id="light" style="margin-top:24px">Light the fuse 🔥</button>
+  <p class="sub" style="margin-top:12px">The letters appear when the fuse is lit.</p>
+</section>
+
+<!-- ================= PLAY ================= -->
+<section class="view" id="v-play">
+  <div class="top"><button id="pauseBtn">❚❚ Pause</button><span class="rd" id="rd2"></span><button id="newSyl">↻ Letters</button></div>
+  <div class="syl" id="sylBox">
+    <div class="pat" id="pat"></div>
+    <div class="pos" id="pos"></div>
+  </div>
+  <div class="stage"><div class="bomb live" id="bomb">💣</div></div>
+  <div class="holder" id="holder">
+    <div class="t">has the bomb</div>
+    <div class="n" id="holderN"></div>
+    <div class="hearts" id="holderH"></div>
+  </div>
+  <button class="pass" id="passBtn">Word said → Pass</button>
+  <div class="passes" id="passes"></div>
+</section>
+
+<div class="paused" id="pausedBox">
+  <h2>⏸ Paused</h2>
+  <p class="sub">The fuse is stopped.</p>
+  <button class="go" id="resume">Resume</button>
+  <button id="quit2">Quit game</button>
+</div>
+
+<!-- ================= BOOM ================= -->
+<section class="view" id="v-boom">
+  <div class="kaboom">💥</div>
+  <p class="boomtxt">BOUM!</p>
+  <p class="loser" id="loserTxt"></p>
+  <p class="sub" id="boomSub"></p>
+  <div class="card board" id="board"></div>
+  <button class="go" id="nextRound">Next round</button>
+  <button class="link" id="quit3">Quit</button>
+</section>
+
+<!-- ================= WIN ================= -->
+<section class="view" id="v-win" style="text-align:center">
+  <div class="trophy">🏆</div>
+  <h1 id="winName"></h1>
+  <p class="sub" id="winSub">survived the bomb!</p>
+  <div class="card board" id="board2"></div>
+  <button class="go" id="again">Play again</button>
+  <button class="link" data-go="home">Menu</button>
+</section>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------- letter groups: s = start, m = middle, e = end ---------- */
+const SYL = {
+  fr: [["ou","sme"],["on","sme"],["an","sme"],["in","sme"],["ch","sme"],["tr","sm"],["pr","sm"],["bl","sm"],["gr","sm"],["cr","sm"],
+       ["oi","sme"],["ain","sme"],["ar","sme"],["re","sme"],["ma","sme"],["pa","sme"],["ca","sme"],["la","sme"],["ri","sme"],["te","sme"],
+       ["ve","sme"],["co","sme"],["po","sme"],["mo","sme"],["ra","sme"],["eau","me"],["qu","sm"],["ette","me"],["age","me"],["tion","me"],
+       ["ment","me"],["eur","sme"],["ille","me"],["gne","me"],["ss","m"],["mm","m"],["ll","m"],["eu","sme"],["au","sme"],["ph","sm"],
+       ["str","sm"],["ui","sme"],["ais","sme"],["oir","me"],["ier","me"],["ble","me"],["fr","sm"],["pl","sm"],["ga","sme"],["bo","sme"]],
+  de: [["sch","sme"],["ei","sme"],["au","sme"],["str","sm"],["ung","me"],["en","sme"],["ich","sme"],["er","sme"],["an","sme"],["ge","sm"],
+       ["be","sm"],["ver","sm"],["lich","me"],["keit","me"],["ch","sme"],["st","sme"],["ck","me"],["tz","me"],["pf","sme"],["ie","sme"],
+       ["sp","sm"],["kr","sm"],["bl","sm"],["heit","me"],["nd","me"],["ll","me"],["ss","me"],["ra","sme"],["ma","sme"],["wa","sme"],
+       ["ün","sme"],["äu","sme"],["eu","sme"],["ab","sme"],["un","sm"],["ka","sme"],["ho","sme"],["fl","sm"],["gr","sm"],["tr","sm"],
+       ["ze","sme"],["ste","sme"],["ig","sme"],["ol","sme"],["el","sme"],["mm","me"],["ng","me"],["br","sm"],["ach","sme"],["ff","me"]],
+  en: [["th","sme"],["ing","me"],["str","sm"],["ch","sme"],["sh","sme"],["ou","sme"],["ea","sme"],["ight","me"],["er","sme"],["an","sme"],
+       ["ack","me"],["un","sm"],["re","sme"],["con","sme"],["tion","me"],["ly","me"],["ow","sme"],["oo","sme"],["ar","sme"],["pl","sm"],
+       ["gr","sm"],["br","sm"],["st","sme"],["ck","me"],["all","sme"],["ent","sme"],["ab","sme"],["in","sme"],["ma","sme"],["ca","sme"],
+       ["ble","me"],["ss","me"],["ll","me"],["ee","sme"],["fl","sm"],["sp","sm"],["igh","sme"],["ph","sme"],["wh","sm"],["ness","me"],
+       ["or","sme"],["ound","me"],["tr","sm"],["cr","sm"],["ad","sme"],["ear","sme"],["ide","sme"],["ful","me"],["qu","sm"],["ink","me"]],
+  pt: [["ão","me"],["nh","m"],["lh","m"],["ch","sm"],["ar","sme"],["es","sme"],["qu","sm"],["gu","sm"],["ção","me"],["mente","me"],
+       ["inho","me"],["ra","sme"],["pa","sme"],["ma","sme"],["co","sme"],["tr","sm"],["pr","sm"],["br","sm"],["ou","sme"],["ei","sme"],
+       ["al","sme"],["ol","sme"],["ss","m"],["rr","m"],["ca","sme"],["de","sme"],["te","sme"],["or","sme"],["ia","sme"],["ura","me"],
+       ["dor","me"],["ada","me"],["eiro","me"],["ões","me"],["cl","sm"],["fl","sm"],["gr","sm"],["pl","sm"],["ba","sme"],["fa","sme"],
+       ["ga","sme"],["la","sme"],["ri","sme"],["so","sme"],["ta","sme"],["vi","sme"],["mo","sme"],["en","sme"],["im","sme"],["ab","sme"]]
+};
+const POS = {
+  fr:{s:"au début du mot",m:"au milieu du mot",e:"à la fin du mot",a:"n'importe où dans le mot"},
+  de:{s:"am Wortanfang",m:"in der Wortmitte",e:"am Wortende",a:"irgendwo im Wort"},
+  en:{s:"at the start of the word",m:"in the middle of the word",e:"at the end of the word",a:"anywhere in the word"},
+  pt:{s:"no início da palavra",m:"no meio da palavra",e:"no fim da palavra",a:"em qualquer lugar da palavra"}
+};
+const FUSE = {short:[10,25],normal:[15,45],long:[30,75]};
+const FUSE_HINT = {short:"10–25 seconds per round",normal:"15–45 seconds per round",long:"30–75 seconds per round"};
+const DIFF_HINT = {easy:"Letters can be anywhere in the word",normal:"Start, middle, end or anywhere",hard:"Always start, middle or end"};
+
+/* ---------- settings ---------- */
+const DEF = {lang:"fr",diff:"normal",fuse:"normal",lives:"3",players:["","",""]};
+let S = load();
+function load(){ try{ return Object.assign({},DEF,JSON.parse(localStorage.getItem("tictacboum")||"{}")); }catch(e){ return {...DEF}; } }
+function save(){ try{ localStorage.setItem("tictacboum",JSON.stringify(S)); }catch(e){} }
+
+/* ---------- views ---------- */
+let quickMode = false;
+function show(v){ document.querySelectorAll(".view").forEach(x=>x.classList.toggle("show",x.id==="v-"+v)); window.scrollTo(0,0); }
+document.addEventListener("click", e=>{
+  const b = e.target.closest("[data-go]"); if(!b) return;
+  const g = b.dataset.go;
+  if (g==="quick"||g==="setup"){ quickMode = g==="quick"; openSetup(); } else show(g);
+});
+
+function openSetup(){
+  $("setupTitle").textContent = quickMode ? "Quick play" : "Party mode";
+  $("playersCard").style.display = quickMode ? "none" : "";
+  $("livesCard").style.display = quickMode ? "none" : "";
+  $("setupErr").textContent = "";
+  renderPlayers(); renderChips(); show("setup");
+}
+function renderPlayers(){
+  const L = $("plist"); L.innerHTML = "";
+  S.players.forEach((n,i)=>{
+    const r = document.createElement("div"); r.className="prow";
+    r.innerHTML = `<input placeholder="Player ${i+1}" maxlength="16" value="${(n||"").replace(/"/g,"&quot;")}"><button aria-label="Remove">✕</button>`;
+    r.querySelector("input").oninput = ev=>{ S.players[i]=ev.target.value; save(); };
+    r.querySelector("button").onclick = ()=>{ if(S.players.length>2){ S.players.splice(i,1); save(); renderPlayers(); } };
+    L.appendChild(r);
+  });
+  $("addP").disabled = S.players.length>=12;
+}
+$("addP").onclick = ()=>{ S.players.push(""); save(); renderPlayers(); const ins=$("plist").querySelectorAll("input"); ins[ins.length-1].focus(); };
+function renderChips(){
+  document.querySelectorAll("[data-set]").forEach(g=>{
+    g.querySelectorAll(".chip").forEach(c=>c.classList.toggle("sel", String(S[g.dataset.set])===c.dataset.v));
+  });
+  $("fuseHint").textContent = FUSE_HINT[S.fuse]; $("diffHint").textContent = DIFF_HINT[S.diff];
+}
+document.querySelectorAll("[data-set]").forEach(g=>g.addEventListener("click",e=>{
+  const c = e.target.closest(".chip"); if(!c) return; S[g.dataset.set]=c.dataset.v; save(); renderChips();
+}));
+
+/* ---------- sound ---------- */
+let ac = null, unlocked = false;
+function audio(){
+  if(!ac){ const AC = window.AudioContext||window.webkitAudioContext; if(!AC) return null; ac = new AC(); }
+  if(ac.state==="suspended") ac.resume();
+  if(!unlocked){
+    unlocked = true;
+    try{ if(navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}
+    // A silent looping <audio> makes iOS ignore the silent switch for Web Audio.
+    try{ const s = new Audio(silentWav()); s.loop=true; s.volume=0.01; s.play().catch(()=>{}); }catch(e){}
+  }
+  return ac;
+}
+function silentWav(){
+  // 0.5 s of 8 kHz 8-bit silence
+  const n=4000, b=new ArrayBuffer(44+n), v=new DataView(b), w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  w(0,"RIFF"); v.setUint32(4,36+n,true); w(8,"WAVEfmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,8000,true); v.setUint32(28,8000,true); v.setUint16(32,1,true); v.setUint16(34,8,true); w(36,"data"); v.setUint32(40,n,true);
+  for(let i=0;i<n;i++) v.setUint8(44+i,128);
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}));
+}
+function tick(hi){
+  const a = audio(); if(!a) return; const t = a.currentTime;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type="square"; o.frequency.value = hi?1900:1300;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.22,t+0.003); g.gain.exponentialRampToValueAtTime(0.0001,t+0.045);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+0.06);
+}
+function blip(){
+  const a = audio(); if(!a) return; const t=a.currentTime;
+  const o=a.createOscillator(), g=a.createGain(); o.type="sine";
+  o.frequency.setValueAtTime(600,t); o.frequency.exponentialRampToValueAtTime(1100,t+0.08);
+  g.gain.setValueAtTime(0.15,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.12);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+0.13);
+}
+function explosion(){
+  const a = audio(); if(!a) return; const t=a.currentTime, len=2.2;
+  const buf = a.createBuffer(1, a.sampleRate*len, a.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<d.length;i++){ const k=i/d.length; d[i]=(Math.random()*2-1)*Math.pow(1-k,2.2); }
+  const n = a.createBufferSource(); n.buffer=buf;
+  const f = a.createBiquadFilter(); f.type="lowpass"; f.frequency.setValueAtTime(4000,t); f.frequency.exponentialRampToValueAtTime(120,t+len);
+  const g = a.createGain(); g.gain.setValueAtTime(1.2,t);
+  n.connect(f).connect(g).connect(a.destination); n.start(t);
+  const o=a.createOscillator(), og=a.createGain(); o.type="sine";
+  o.frequency.setValueAtTime(110,t); o.frequency.exponentialRampToValueAtTime(30,t+0.9);
+  og.gain.setValueAtTime(1,t); og.gain.exponentialRampToValueAtTime(0.0001,t+1.1);
+  o.connect(og).connect(a.destination); o.start(t); o.stop(t+1.2);
+}
+
+/* ---------- wake lock ---------- */
+let wake = null;
+async function keepAwake(on){
+  try{ if(on && "wakeLock" in navigator && !wake){ wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release",()=>wake=null); }
+       if(!on && wake){ await wake.release(); wake=null; } }catch(e){}
+}
+
+/* ---------- game ---------- */
+const G = {players:[],cur:0,round:0,syl:"",pos:"a",endAt:0,left:0,running:false,paused:false,loop:null,nextTick:0,hi:false,passes:0,recent:[]};
+
+$("startBtn").onclick = ()=>{
+  audio();
+  if(quickMode){
+    G.players = [{name:"",lives:1}];
+  } else {
+    const names = S.players.map(s=>s.trim()).filter(Boolean);
+    if(names.length<2){ $("setupErr").textContent = "Enter at least 2 player names."; return; }
+    const seen = new Set(); if(names.some(n=>{const k=n.toLowerCase(); if(seen.has(k)) return true; seen.add(k);})){ $("setupErr").textContent="Each player needs a different name."; return; }
+    G.players = names.map(n=>({name:n,lives:+S.lives}));
+  }
+  G.round = 0; G.cur = 0; G.recent = [];
+  keepAwake(true); toReady();
+};
+
+function alive(){ return G.players.filter(p=>p.lives>0); }
+function nextAlive(i){ const n=G.players.length; for(let k=1;k<=n;k++){ const j=(i+k)%n; if(G.players[j].lives>0) return j; } return i; }
+function hearts(p){ return p.lives>0 ? "❤️".repeat(p.lives) : "💀"; }
+function roundLbl(){ return "Round "+G.round; }
+
+function toReady(){
+  G.round++;
+  $("rd1").textContent = roundLbl();
+  if(quickMode){ $("readyT").textContent = "Whoever holds the phone starts"; $("readyN").textContent = ""; }
+  else { $("readyT").textContent = "Starts the round"; $("readyN").textContent = G.players[G.cur].name; }
+  show("ready");
+}
+
+function pickSyl(){
+  const list = SYL[S.lang]; let s, tries=0;
+  do { s = list[Math.floor(Math.random()*list.length)]; tries++; } while(G.recent.includes(s[0]) && tries<30);
+  G.recent.push(s[0]); if(G.recent.length>15) G.recent.shift();
+  let opts = s[1].split("");
+  if(S.diff==="easy") opts=["a"];
+  else if(S.diff==="normal") opts = opts.concat(["a"]);
+  G.syl = s[0]; G.pos = opts[Math.floor(Math.random()*opts.length)];
+  const up = G.syl.toUpperCase(), dot = "<i>…</i>";
+  $("pat").innerHTML = G.pos==="s" ? `<b>${up}</b>${dot}` : G.pos==="e" ? `${dot}<b>${up}</b>` : G.pos==="m" ? `${dot}<b>${up}</b>${dot}` : `<b>${up}</b>`;
+  $("pos").textContent = POS[S.lang][G.pos];
+}
+
+$("light").onclick = ()=>{
+  audio(); pickSyl();
+  const [a,b] = FUSE[S.fuse];
+  G.left = (a + Math.random()*(b-a))*1000;
+  G.passes = 0; $("passes").textContent = "";
+  renderHolder(); $("rd2").textContent = roundLbl();
+  show("play"); startFuse();
+};
+
+function renderHolder(){
+  if(quickMode){ $("holderN").textContent = "You!"; $("holderH").textContent=""; return; }
+  const p = G.players[G.cur]; $("holderN").textContent = p.name; $("holderH").textContent = hearts(p);
+}
+
+function startFuse(){
+  G.running = true; G.paused = false;
+  G.endAt = performance.now() + G.left;
+  G.nextTick = performance.now();
+  clearInterval(G.loop);
+  G.loop = setInterval(loop, 25);
+}
+function loop(){
+  const now = performance.now();
+  if(now >= G.endAt){ boom(); return; }
+  if(now >= G.nextTick){ tick(G.hi); G.hi=!G.hi; G.nextTick = now + 430 + Math.random()*120; }
+}
+function stopFuse(){ clearInterval(G.loop); G.loop=null; G.running=false; }
+
+$("passBtn").onclick = ()=>{
+  if(!G.running || G.paused) return;
+  blip(); G.passes++;
+  if(!quickMode){ G.cur = nextAlive(G.cur); }
+  renderHolder();
+  $("passes").textContent = G.passes + (G.passes===1?" pass":" passes");
+  const h=$("holder"); h.classList.remove("flash"); void h.offsetWidth; h.classList.add("flash");
+};
+$("newSyl").onclick = ()=>{ if(G.running && !G.paused){ pickSyl(); blip(); } };
+
+function pause(){
+  if(!G.running || G.paused) return;
+  G.left = Math.max(0, G.endAt - performance.now());
+  clearInterval(G.loop); G.paused = true; $("pausedBox").classList.add("show");
+}
+$("pauseBtn").onclick = pause;
+$("resume").onclick = ()=>{ $("pausedBox").classList.remove("show"); audio(); startFuse(); };
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState==="hidden") pause();
+  else if(G.running || $("v-play").classList.contains("show") || $("v-ready").classList.contains("show")) keepAwake(true);
+});
+
+function boom(){
+  stopFuse(); explosion();
+  try{ navigator.vibrate && navigator.vibrate([400,100,300]); }catch(e){}
+  const fx=$("fx"); fx.classList.remove("on"); void fx.offsetWidth; fx.classList.add("on");
+  document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
+
+  if(quickMode){
+    $("loserTxt").innerHTML = "Whoever's holding it <b>loses!</b>";
+    $("boomSub").textContent = G.passes + (G.passes===1?" pass":" passes") + " this round";
+    $("board").style.display = "none";
+    $("nextRound").textContent = "Next round";
+    show("boom"); return;
+  }
+  const p = G.players[G.cur]; p.lives--;
+  $("loserTxt").innerHTML = `<b>${esc(p.name)}</b> was holding the bomb`;
+  $("boomSub").textContent = p.lives>0 ? `${p.lives} ${p.lives===1?"life":"lives"} left` : "and is out of the game!";
+  $("board").style.display = ""; renderBoard($("board"), p);
+  const left = alive();
+  $("nextRound").textContent = left.length<=1 ? "See the winner 🏆" : "Next round";
+  if(p.lives<=0) G.cur = nextAlive(G.cur);   // the player who lost starts the next round, unless they're out
+  show("boom");
+}
+function renderBoard(el, hl){
+  el.innerHTML = G.players.slice().sort((a,b)=>b.lives-a.lives).map(p=>
+    `<div><span class="${p.lives<=0?"out":""} ${p===hl?"me":""}">${esc(p.name)}</span><span>${hearts(p)}</span></div>`).join("");
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+$("nextRound").onclick = ()=>{
+  audio();
+  if(!quickMode && alive().length<=1){
+    const w = alive()[0];
+    $("winName").textContent = w ? w.name : "Nobody";
+    renderBoard($("board2"), w); show("win"); keepAwake(false); return;
+  }
+  toReady();
+};
+$("again").onclick = ()=>{ G.players.forEach(p=>p.lives=+S.lives); G.round=0; G.cur=0; keepAwake(true); toReady(); };
+function quit(){ stopFuse(); G.paused=false; $("pausedBox").classList.remove("show"); keepAwake(false); show("home"); }
+$("quit1").onclick = quit; $("quit2").onclick = quit; $("quit3").onclick = quit;
+
+window.addEventListener("error", e=>{ $("err").textContent = "Error: "+e.message; });
+</script>
+</body>
+</html>
