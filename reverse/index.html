@@ -287,7 +287,10 @@ function ensureCtx(){
   if(!ctx) ctx = new (window.AudioContext||window.webkitAudioContext)();
   if(ctx.state==='suspended') ctx.resume();
 }
+function setSession(t){ try{ if(navigator.audioSession) navigator.audioSession.type=t; }catch(e){} }
+function releaseMic(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } setSession('playback'); }
 async function getStream(){
+  setSession('play-and-record');
   if(stream && stream.active) return stream;
   stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
   return stream;
@@ -303,8 +306,15 @@ function reverseBuf(b){
     for(let i=0,n=s.length;i<n;i++) d[i]=s[n-1-i]; }
   return r;
 }
+function normalize(b){
+  let peak=0; for(let c=0;c<b.numberOfChannels;c++){ const d=b.getChannelData(c); for(let i=0;i<d.length;i++){ const a=Math.abs(d[i]); if(a>peak) peak=a; } }
+  if(peak<1e-4) return b;
+  const g=Math.min(0.95/peak, 30);
+  for(let c=0;c<b.numberOfChannels;c++){ const d=b.getChannelData(c); for(let i=0;i<d.length;i++) d[i]*=g; }
+  return b;
+}
 function trim(b){ // cut silence at both ends so the reversal lines up
-  const d=b.getChannelData(0), th=0.02; let s=0,e=d.length-1;
+  const d=b.getChannelData(0), th=0.03; let s=0,e=d.length-1;
   while(s<e && Math.abs(d[s])<th) s++;
   while(e>s && Math.abs(d[e])<th) e--;
   const pad=Math.floor(b.sampleRate*0.08); s=Math.max(0,s-pad); e=Math.min(d.length-1,e+pad);
@@ -354,15 +364,16 @@ async function toggleRec(btn, labelAfter, onDone){
   recorder.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
   recorder.onstop=async()=>{
     recBusy=null; btn.classList.remove('on'); btn.textContent=labelAfter;
+    releaseMic();
     try{
       const ab=await new Blob(chunks,{type:recorder.mimeType||mime}).arrayBuffer();
       const raw=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej); if(p&&p.catch)p.catch(rej);});
-      onDone(trim(raw));
+      onDone(trim(normalize(raw)));
     }catch(e){ showErr('Could not process the recording — try again.'); }
   };
   recorder.start(); recBusy=btn; btn.classList.add('on'); btn.textContent='■ Stop';
 }
-function stopAnyRec(){ if(recBusy){ recorder.onstop=null; try{recorder.stop()}catch(e){} recBusy.classList.remove('on'); recBusy=null; } }
+function stopAnyRec(){ if(recBusy){ recorder.onstop=null; try{recorder.stop()}catch(e){} recBusy.classList.remove('on'); recBusy=null; } releaseMic(); }
 
 /* ---------- navigation ---------- */
 function show(v){ stopAnyRec(); player.pause(); showErr(''); $$('.view').forEach(x=>x.classList.toggle('show',x.id==='v-'+v)); scrollTo(0,0);
